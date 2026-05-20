@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎤 Wiener Bagasch Songcontest</title>
+<link href="https://fonts.googleapis.com/css2?family=Boogaloo&family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --pink:    #FF2D78;
+    --yellow:  #FFE600;
+    --green:   #00E676;
+    --orange:  #FF6D00;
+    --blue:    #00B0FF;
+    --purple:  #D500F9;
+    --dark:    #1A0030;
+    --light:   #FFF9F0;
+    --card-bg: rgba(255,255,255,0.08);
+    --border:  rgba(255,255,255,0.18);
+  }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--dark);
+    color: var(--light);
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(213,0,249,0.3) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(255,45,120,0.3) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(0,176,255,0.1) 0%, transparent 70%);
+  }
+
+  /* ===== CONFETTI CANVAS ===== */
+  #confetti-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 9999;
+  }
+
+  /* ===== TYPOGRAPHY ===== */
+  h1 { font-family: 'Boogaloo', cursive; }
+  h2, h3 { font-family: 'Fredoka One', cursive; }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes wobble {
+    0%,100% { transform: rotate(-3deg) scale(1); }
+    50%      { transform: rotate(3deg) scale(1.05); }
+  }
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.4; }
+  }
+  @keyframes pulse-glow {
+    0%,100% { box-shadow: 0 0 20px var(--pink), 0 0 40px var(--pink); }
+    50%      { box-shadow: 0 0 40px var(--purple), 0 0 80px var(--purple); }
+  }
+  @keyframes rainbow-border {
+    0%   { border-color: var(--pink); }
+    25%  { border-color: var(--yellow); }
+    50%  { border-color: var(--green); }
+    75%  { border-color: var(--blue); }
+    100% { border-color: var(--pink); }
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0px); }
+    50%      { transform: translateY(-12px); }
+  }
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+  @keyframes slide-in {
+    from { transform: translateY(40px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  @keyframes pop {
+    0%   { transform: scale(0.5); opacity: 0; }
+    70%  { transform: scale(1.1); }
+    100% { transform: scale(1);   opacity: 1; }
+  }
+  @keyframes marquee {
+    from { transform: translateX(100%); }
+    to   { transform: translateX(-100%); }
+  }
+  @keyframes shimmer {
+    0%   { background-position: -200% center; }
+    100% { background-position:  200% center; }
+  }
+
+  /* ===== LAYOUT ===== */
+  #app {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 16px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  /* ===== HEADER LOGO ===== */
+  .logo {
+    text-align: center;
+    animation: slide-in 0.6s ease both;
+  }
+  .logo h1 {
+    font-size: clamp(2rem, 8vw, 3.5rem);
+    background: linear-gradient(90deg, var(--pink), var(--yellow), var(--green), var(--blue), var(--purple));
+    background-size: 200%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 3s linear infinite, wobble 3s ease-in-out infinite;
+    line-height: 1.1;
+    filter: drop-shadow(0 0 20px rgba(255,45,120,0.6));
+  }
+  .logo .subtitle {
+    font-size: 1rem;
+    color: var(--yellow);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 900;
+    animation: blink 2s ease-in-out infinite;
+  }
+  .ticker {
+    width: 100%;
+    background: var(--pink);
+    padding: 6px 0;
+    overflow: hidden;
+    border-radius: 8px;
+    font-family: 'Boogaloo', cursive;
+    font-size: 1.1rem;
+    white-space: nowrap;
+  }
+  .ticker-inner {
+    display: inline-block;
+    animation: marquee 18s linear infinite;
+  }
+
+  /* ===== CARD ===== */
+  .card {
+    background: var(--card-bg);
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    width: 100%;
+    backdrop-filter: blur(12px);
+    animation: slide-in 0.5s ease both;
+  }
+  .card.rainbow {
+    animation: slide-in 0.5s ease both, rainbow-border 3s linear infinite;
+  }
+  .card h2 {
+    font-size: 1.5rem;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    border-radius: 50px;
+    padding: 14px 28px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    width: 100%;
+    margin-top: 8px;
+    text-decoration: none;
+    line-height: 1;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-pink {
+    background: var(--pink);
+    color: white;
+    box-shadow: 0 4px 20px rgba(255,45,120,0.5);
+  }
+  .btn-pink:hover { box-shadow: 0 6px 30px rgba(255,45,120,0.7); transform: translateY(-2px); }
+  .btn-yellow {
+    background: var(--yellow);
+    color: var(--dark);
+    box-shadow: 0 4px 20px rgba(255,230,0,0.4);
+  }
+  .btn-yellow:hover { box-shadow: 0 6px 30px rgba(255,230,0,0.6); transform: translateY(-2px); }
+  .btn-green {
+    background: var(--green);
+    color: var(--dark);
+    box-shadow: 0 4px 20px rgba(0,230,118,0.4);
+  }
+  .btn-green:hover { box-shadow: 0 6px 30px rgba(0,230,118,0.6); transform: translateY(-2px); }
+  .btn-orange {
+    background: var(--orange);
+    color: white;
+    box-shadow: 0 4px 20px rgba(255,109,0,0.4);
+  }
+  .btn-blue {
+    background: var(--blue);
+    color: var(--dark);
+    box-shadow: 0 4px 20px rgba(0,176,255,0.4);
+  }
+  .btn-purple {
+    background: var(--purple);
+    color: white;
+    box-shadow: 0 4px 20px rgba(213,0,249,0.4);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--light);
+    border: 2px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--pink); }
+  .btn-big {
+    padding: 20px 24px;
+    font-size: 1.3rem;
+    border-radius: 20px;
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.2;
+  }
+  .btn-big .song-artist { font-family: 'Nunito', sans-serif; font-size: 0.85rem; opacity: 0.8; font-weight: 400; }
+  .btn-big .song-title  { font-family: 'Fredoka One', cursive; font-size: 1.2rem; }
+  .btn.voted {
+    animation: pulse-glow 1.5s ease-in-out infinite;
+    border: 3px solid var(--yellow);
+  }
+
+  /* ===== INPUT ===== */
+  .input {
+    width: 100%;
+    padding: 14px 18px;
+    border-radius: 50px;
+    border: 2px solid var(--border);
+    background: rgba(255,255,255,0.08);
+    color: var(--light);
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input:focus {
+    border-color: var(--pink);
+    box-shadow: 0 0 0 4px rgba(255,45,120,0.2);
+  }
+  .input::placeholder { color: rgba(255,255,255,0.4); }
+  .input-label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--yellow);
+  }
+
+  /* ===== BADGE ===== */
+  .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .badge-pink   { background: var(--pink);   color: white; }
+  .badge-yellow { background: var(--yellow); color: var(--dark); }
+  .badge-green  { background: var(--green);  color: var(--dark); }
+
+  /* ===== VS DISPLAY ===== */
+  .vs-container {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .vs-badge {
+    font-family: 'Boogaloo', cursive;
+    font-size: 2.5rem;
+    color: var(--yellow);
+    text-shadow: 0 0 20px var(--yellow);
+    animation: wobble 1.5s ease-in-out infinite;
+    text-align: center;
+  }
+  .song-card {
+    background: rgba(255,255,255,0.06);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 12px;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .song-card .interpret { font-size: 0.8rem; opacity: 0.7; margin-bottom: 4px; }
+  .song-card .title     { font-family: 'Fredoka One', cursive; font-size: 1.1rem; color: var(--yellow); }
+
+  /* ===== VOTE BAR ===== */
+  .vote-bar-wrap {
+    margin: 12px 0;
+  }
+  .vote-bar-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+  .vote-bar-track {
+    height: 24px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50px;
+    overflow: hidden;
+    display: flex;
+  }
+  .vote-bar-a {
+    background: linear-gradient(90deg, var(--pink), var(--purple));
+    transition: width 0.5s ease;
+    border-radius: 50px 0 0 50px;
+  }
+  .vote-bar-b {
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    flex: 1;
+    border-radius: 0 50px 50px 0;
+    transition: width 0.5s ease;
+  }
+
+  /* ===== WAITING ANIMATION ===== */
+  .waiting-emoji {
+    font-size: 4rem;
+    display: block;
+    text-align: center;
+    animation: float 2s ease-in-out infinite;
+  }
+  .dots::after {
+    content: '';
+    animation: dots 1.5s steps(4, end) infinite;
+  }
+  @keyframes dots {
+    0%   { content: ''; }
+    25%  { content: '.'; }
+    50%  { content: '..'; }
+    75%  { content: '...'; }
+  }
+
+  /* ===== WINNER DISPLAY ===== */
+  .winner-display {
+    text-align: center;
+    animation: pop 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  .winner-trophy {
+    font-size: 5rem;
+    display: block;
+    animation: float 2s ease-in-out infinite;
+  }
+  .winner-name {
+    font-family: 'Boogaloo', cursive;
+    font-size: 2.5rem;
+    background: linear-gradient(90deg, var(--yellow), var(--orange));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ===== BRACKET TREE ===== */
+  .bracket-round {
+    margin-bottom: 20px;
+  }
+  .bracket-round h3 {
+    font-size: 1rem;
+    color: var(--yellow);
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .bracket-match {
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-left: 4px solid var(--border);
+  }
+  .bracket-match.done { border-left-color: var(--green); }
+  .bracket-match .match-song {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+    font-size: 0.9rem;
+  }
+  .bracket-match .match-song.winner {
+    color: var(--yellow);
+    font-weight: 900;
+  }
+  .bracket-match .votes {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    color: rgba(255,255,255,0.6);
+  }
+
+  /* ===== TOAST ===== */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--dark);
+    border: 2px solid var(--pink);
+    border-radius: 50px;
+    padding: 12px 24px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    z-index: 10000;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+    max-width: 90vw;
+    text-align: center;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ===== FILE UPLOAD ===== */
+  .file-drop {
+    border: 3px dashed var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .file-drop:hover, .file-drop.drag-over {
+    border-color: var(--pink);
+    background: rgba(255,45,120,0.08);
+  }
+  .file-drop input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .file-drop .file-icon { font-size: 3rem; display: block; }
+  .file-drop p { margin-top: 8px; font-size: 0.9rem; opacity: 0.7; }
+
+  /* ===== SONG LIST ===== */
+  .song-list {
+    max-height: 300px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--pink) transparent;
+  }
+  .song-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.05);
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+  }
+  .song-item .num {
+    font-family: 'Fredoka One', cursive;
+    color: var(--pink);
+    min-width: 24px;
+    font-size: 1rem;
+  }
+  .song-info { flex: 1; }
+  .song-info .s-interpret { font-size: 0.75rem; opacity: 0.6; }
+  .song-info .s-title { font-weight: 700; }
+
+  /* ===== PLAYER LIST ===== */
+  .player-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 50px;
+    padding: 4px 12px;
+    font-size: 0.85rem;
+    margin: 4px;
+  }
+  .players-wrap { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 8px; }
+
+  /* ===== ROUND INDICATOR ===== */
+  .round-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(90deg, var(--pink), var(--purple));
+    border-radius: 50px;
+    padding: 6px 16px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    margin-bottom: 8px;
+  }
+
+  /* ===== SEPARATOR ===== */
+  .sep {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: rgba(255,255,255,0.3);
+    font-size: 0.85rem;
+    margin: 8px 0;
+  }
+  .sep::before, .sep::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ===== FINALE ===== */
+  .finale-bg {
+    background: radial-gradient(ellipse at center, rgba(255,230,0,0.15) 0%, transparent 70%);
+    border: 2px solid var(--yellow);
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  /* ===== MISC ===== */
+  .hidden { display: none !important; }
+  .text-center { text-align: center; }
+  .text-sm { font-size: 0.85rem; opacity: 0.7; }
+  .mt { margin-top: 12px; }
+  .emoji-big { font-size: 2.5rem; }
+  .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: blink 1s ease-in-out infinite;
+    margin-right: 4px;
+  }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--pink); border-radius: 3px; }
+</style>
+</head>
+<body>
+<canvas id="confetti-canvas"></canvas>
+<div id="toast"></div>
+
+<div id="app">
+  <!-- Rendered by JS -->
+</div>
+
+<script>
+/* =====================================================
+   WIENER BAGASCH SONGCONTEST
+   Single-file multiuser app using window.storage
+   ===================================================== */
+
+// ── Polyfill: In case window.storage isn't available (local dev fallback) ──
+if (!window.storage) {
+  const _store = {};
+  const _shared = {};
+  window.storage = {
+    get:    (k, s) => Promise.resolve((s ? _shared : _store)[k] ? { key: k, value: (s ? _shared : _store)[k], shared: s } : (() => { throw new Error('not found'); })()),
+    set:    (k, v, s) => { (s ? _shared : _store)[k] = v; return Promise.resolve({ key: k, value: v, shared: s }); },
+    delete: (k, s) => { delete (s ? _shared : _store)[k]; return Promise.resolve({ key: k, deleted: true }); },
+    list:   (p, s)  => {
+      const keys = Object.keys(s ? _shared : _store).filter(k => !p || k.startsWith(p));
+      return Promise.resolve({ keys, shared: s });
+    }
+  };
+}
+
+// ── Storage helpers ──
+const SS = {
+  async get(key, shared = true) {
+    try { const r = await window.storage.get(key, shared); return r ? JSON.parse(r.value) : null; }
+    catch { return null; }
+  },
+  async set(key, value, shared = true) {
+    try { await window.storage.set(key, JSON.stringify(value), shared); return true; }
+    catch { return false; }
+  },
+  async del(key, shared = true) {
+    try { await window.storage.delete(key, shared); return true; }
+    catch { return false; }
+  }
+};
+
+// ── State ──
+const S = {
+  nickname: null,
+  isHost: false,
+  game: null,        // full game state (shared)
+  pollInterval: null,
+  lastMatchId: null,
+  lastPhase: null,
+};
+
+// ── Game state shape ──
+// {
+//   phase: 'setup' | 'lobby' | 'voting' | 'result' | 'finale',
+//   songs: [{id, interpret, titel}],
+//   bracket: [{round, matchIndex, a, b, votesA, votesB, winner, voters:[]}],
+//   currentMatchIdx: number,   // index in bracket
+//   players: {nickname: joinedAt},
+//   hostNick: string,
+//   createdAt: number,
+//   repeatVote: bool,
+// }
+
+const GAME_KEY     = 'wbsc:game';
+const NICKNAME_KEY = 'wbsc:nickname'; // local
+
+// ── Render engine ──
+const app = document.getElementById('app');
+function render(html) { app.innerHTML = html; }
+
+// ── Toast ──
+let toastTimer;
+function toast(msg, color = 'var(--pink)') {
+  const t = document.getElementById('toast');
+  t.style.borderColor = color;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ── Confetti ──
+function launchConfetti(duration = 3000) {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const pieces = Array.from({ length: 120 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * -200,
+    r: Math.random() * 8 + 4,
+    c: ['#FF2D78','#FFE600','#00E676','#FF6D00','#00B0FF','#D500F9'][Math.floor(Math.random()*6)],
+    v: Math.random() * 3 + 2,
+    a: Math.random() * Math.PI * 2,
+    spin: (Math.random() - 0.5) * 0.2,
+  }));
+  const start = Date.now();
+  function draw() {
+    if (Date.now() - start > duration) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      p.y += p.v; p.x += Math.sin(p.a) * 1.5; p.a += 0.04; p.spin += 0.01;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.spin);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r*2);
+      ctx.restore();
+      if (p.y > canvas.height) { p.y = -20; p.x = Math.random() * canvas.width; }
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ══════════════════════════════════════════════
+//  SCREENS
+// ══════════════════════════════════════════════
+
+// ── 1. Start Screen ──
+async function showStart() {
+  clearPoll();
+  const game = await SS.get(GAME_KEY);
+  const hasGame = game && game.phase !== 'setup';
+  const savedNick = await SS.get(NICKNAME_KEY, false);
+  S.game = game;
+
+  render(`
+    <div class="logo">
+      <h1>🎤 Wiener Bagasch<br>Songcontest</h1>
+      <div class="subtitle">☀️ Eurovision trifft Beisl trifft Chaos ☀️</div>
+    </div>
+    <div class="ticker"><span class="ticker-inner">🎵 Willkommen beim verrücktesten Songcontest Wiens! 🍺 Wer gewinnt heute? 🤯 Nur du kannst es entscheiden! 🎤 Viel Spaß, Bagasch! 🪩 &nbsp;&nbsp;&nbsp;</span></div>
+
+    <div class="card rainbow">
+      <h2>👋 Wer bist du?</h2>
+      <label class="input-label" for="nick-input">🎭 Dein Nickname</label>
+      <input id="nick-input" class="input" type="text" placeholder="z.B. DJ Würschtl 🌭" maxlength="24" value="${savedNick || ''}" autocomplete="off">
+      ${hasGame ? `
+        <div class="mt">
+          <span class="status-dot"></span>
+          <span class="text-sm">Spiel läuft gerade – spring rein!</span>
+        </div>
+      ` : ''}
+      <button class="btn btn-pink mt" onclick="joinAsPlayer()">🚀 Dabei sein!</button>
+
+      <div class="sep">oder</div>
+      <button class="btn btn-ghost" onclick="joinAsHost()">🎤 Ich bin der Host</button>
+    </div>
+
+    ${hasGame ? `
+    <div class="card text-center">
+      <span class="text-sm">Aktueller Stand: <strong>${phaseName(game.phase)}</strong></span><br>
+      <span class="text-sm">Spieler: ${Object.keys(game.players || {}).length} 🎭</span>
+    </div>` : ''}
+  `);
+
+  // Enter key
+  document.getElementById('nick-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') joinAsPlayer();
+  });
+}
+
+function phaseName(p) {
+  return { setup:'Setup', lobby:'Lobby', voting:'Abstimmung läuft 🗳️', result:'Ergebnis', finale:'FINALE 🏆' }[p] || p;
+}
+
+// ── Join as Player ──
+async function joinAsPlayer() {
+  const nick = document.getElementById('nick-input').value.trim();
+  if (!nick) { toast('Ey, gib a Namen ein! 😤'); return; }
+
+  await SS.set(NICKNAME_KEY, nick, false);
+  S.nickname = nick;
+  S.isHost = false;
+
+  let game = await SS.get(GAME_KEY);
+  if (!game) {
+    toast('Koa Spiel g\'funden. Wart auf den Host! 😴', 'var(--blue)');
+    showWaiting('Kein Spiel gefunden. Der Host muss erst eines starten! 😴');
+    return;
+  }
+
+  // Register player
+  if (!game.players) game.players = {};
+  if (!game.players[nick]) {
+    game.players[nick] = Date.now();
+    await SS.set(GAME_KEY, game);
+  }
+  S.game = game;
+
+  routeByPhase(game);
+}
+
+// ── Join as Host ──
+async function joinAsHost() {
+  const nickInput = document.getElementById('nick-input');
+  const nick = nickInput ? nickInput.value.trim() : '';
+  if (!nick) { toast('Host braucht auch a Namen! 😤'); return; }
+
+  await SS.set(NICKNAME_KEY, nick, false);
+  S.nickname = nick;
+  S.isHost = true;
+
+  let game = await SS.get(GAME_KEY);
+  if (game && game.phase === 'finale') game = null; // allow new game after finale
+
+  if (!game) {
+    // Start fresh
+    game = {
+      phase: 'setup',
+      songs: [],
+      bracket: [],
+      currentMatchIdx: 0,
+      players: { [nick]: Date.now() },
+      hostNick: nick,
+      createdAt: Date.now(),
+    };
+    await SS.set(GAME_KEY, game);
+    S.game = game;
+    showHostSetup();
+  } else {
+    S.game = game;
+    // Host re-joins
+    game.players[nick] = game.players[nick] || Date.now();
+    game.hostNick = nick;
+    await SS.set(GAME_KEY, game);
+    if (game.phase === 'setup') showHostSetup();
+    else showHostControl();
+  }
+}
+
+// ── Route by phase ──
+// Host: immer showHostControl (er stimmt dort mit ab)
+// Spieler: normale Player-Screens
+function routeByPhase(game) {
+  if (!game) { showWaiting('Warte auf den Host...'); return; }
+  if (S.isHost) {
+    switch (game.phase) {
+      case 'setup':  showHostSetup();   break;
+      case 'finale': showFinale(game);  break;
+      default:       showHostControl(); break;
+    }
+    return;
+  }
+  switch (game.phase) {
+    case 'setup':
+    case 'lobby': showWaiting('Der Host bereitet alles vor... gleich geht\'s los! 🎉'); startPoll(); break;
+    case 'voting': showVoting(game); startPoll(); break;
+    case 'result': showResult(game); startPoll(); break;
+    case 'finale': showFinale(game); break;
+    default: showWaiting('Warte auf den Host...'); startPoll();
+  }
+}
+
+// ══════════════════════════════════════════════
+//  HOST SETUP
+// ══════════════════════════════════════════════
+
+function showHostSetup() {
+  clearPoll();
+  render(`
+    <div class="logo"><h1>🎤 Host Setup</h1></div>
+
+    <div class="card">
+      <h2>📂 Songs hochladen</h2>
+      <p class="text-sm text-center" style="margin-bottom:16px">Upload a .xlsx Datei mit den Spalten <strong>Interpret</strong> und <strong>Titel</strong></p>
+
+      <div class="file-drop" id="file-drop">
+        <input type="file" accept=".xlsx,.xls" onchange="handleFileUpload(this)">
+        <span class="file-icon">📊</span>
+        <strong>Excel-Datei auswählen</strong>
+        <p>oder reinziehen</p>
+      </div>
+
+      <div id="song-preview" class="hidden">
+        <div class="mt" id="song-list-container"></div>
+        <button class="btn btn-green mt" onclick="generateBracket()">🎲 Turnier starten!</button>
+      </div>
+
+      <button class="btn btn-ghost mt" onclick="showStart()">← Zurück</button>
+    </div>
+
+    <div class="card">
+      <h2>ℹ️ Info</h2>
+      <p class="text-sm">• Spalten-Header müssen <strong>Interpret</strong> und <strong>Titel</strong> heißen<br>
+      • Mindestens 2 Songs nötig<br>
+      • Bei ungerader Anzahl gibt's Freilose<br>
+      • Alle Songs werden zufällig ausgelost 🎲</p>
+    </div>
+  `);
+
+  // Drag-and-drop
+  const drop = document.getElementById('file-drop');
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag-over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('drag-over'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault(); drop.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) parseExcel(file);
+  });
+}
+
+function handleFileUpload(input) {
+  if (!input.files.length) { toast('Koa Datei? Ernsthaft? 🤨'); return; }
+  parseExcel(input.files[0]);
+}
+
+function parseExcel(file) {
+  if (!file.name.match(/\.(xlsx|xls)$/i)) {
+    toast('Des is koa Excel-Datei! 🤦 Bitte .xlsx hochladen!');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb   = XLSX.read(data, { type: 'array' });
+      const ws   = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+      if (!rows.length) { toast('De Datei is komplett leer! 😑'); return; }
+
+      // Find columns case-insensitively
+      const keys = Object.keys(rows[0]);
+      const interpretKey = keys.find(k => k.toLowerCase().includes('interpret'));
+      const titelKey     = keys.find(k => k.toLowerCase().includes('titel') || k.toLowerCase().includes('title') || k.toLowerCase().includes('song'));
+
+      if (!interpretKey || !titelKey) {
+        toast('Ey, da fehlt wos! 🤨 Spalten müssen "Interpret" und "Titel" heißen!');
+        return;
+      }
+
+      const songs = rows
+        .map((r, i) => ({
+          id: 'song_' + i,
+          interpret: String(r[interpretKey]).trim(),
+          titel: String(r[titelKey]).trim(),
+        }))
+        .filter(s => s.interpret && s.titel);
+
+      if (songs.length < 2) {
+        toast('Mindestens 2 Songs brauchst! 😤 Des is kein Contest mit einem Song!');
+        return;
+      }
+
+      // Save to game
+      let game = await SS.get(GAME_KEY);
+      game.songs = songs;
+      await SS.set(GAME_KEY, game);
+      S.game = game;
+
+      toast(`${songs.length} Songs eingelesen! 🎵 Geheim gespeichert! 🤫`, 'var(--green)');
+      showSongPreview(songs);
+    } catch(err) {
+      console.error(err);
+      toast('Upload-Fehler! 😱 Probier\'s nochmal!');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function showSongPreview(songs) {
+  const preview = document.getElementById('song-preview');
+  const container = document.getElementById('song-list-container');
+  // Keine Songnamen anzeigen! Host ist auch Mitspieler. 🤫
+  container.innerHTML = `
+    <div style="text-align:center;padding:20px 0">
+      <span style="font-size:3.5rem">🎵</span>
+      <h2 style="margin:12px 0 8px">${songs.length} Songs geladen!</h2>
+      <p class="text-sm">Die Lieder bleiben geheim – auch für dich! 🤫<br>Du erfährst sie erst wenn die Abstimmung startet.</p>
+      <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:14px">
+        ${songs.map((_, i) => '<span style="display:inline-block;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--purple));font-family:\'Fredoka One\',cursive;font-size:0.85rem;line-height:32px;text-align:center">' + (i+1) + '</span>').join('')}
+      </div>
+    </div>
+  `;
+  preview.classList.remove('hidden');
+}
+
+async function generateBracket() {
+  let game = await SS.get(GAME_KEY);
+  if (!game || !game.songs.length) { toast('Erst Songs hochladen! 🤦'); return; }
+
+  const songs = shuffle([...game.songs]);
+
+  // Pad to next power of 2
+  const n = nextPow2(songs.length);
+  const byes = Array.from({ length: n - songs.length }, (_, i) => ({ id: 'bye_' + i, interpret: 'Freilos', titel: '🎟️ Freilos', isBye: true }));
+  const allSongs = [...songs, ...byes];
+
+  // Build bracket (all rounds)
+  const bracket = [];
+  let round = 1;
+  let currentRoundSongs = allSongs;
+
+  while (currentRoundSongs.length > 1) {
+    for (let i = 0; i < currentRoundSongs.length; i += 2) {
+      const a = currentRoundSongs[i];
+      const b = currentRoundSongs[i + 1];
+      const match = {
+        id: `r${round}_m${i/2}`,
+        round,
+        matchIndex: i / 2,
+        a, b,
+        votesA: 0, votesB: 0,
+        winner: null,
+        voters: [],
+        done: false,
+      };
+      // Auto-advance bye
+      if (a.isBye) { match.winner = b; match.done = true; match.auto = true; }
+      if (b.isBye) { match.winner = a; match.done = true; match.auto = true; }
+      bracket.push(match);
+    }
+    // Placeholders for next rounds (will be filled as matches complete)
+    currentRoundSongs = Array.from({ length: currentRoundSongs.length / 2 }, () => null);
+    round++;
+  }
+
+  // Find first non-auto match
+  const firstRealIdx = bracket.findIndex(m => !m.auto);
+
+  game.bracket = bracket;
+  game.currentMatchIdx = firstRealIdx >= 0 ? firstRealIdx : 0;
+  game.phase = 'lobby';
+  await SS.set(GAME_KEY, game);
+  S.game = game;
+
+  toast('Turnierbaum generiert! 🎲 Lass die Spiele beginnen!', 'var(--green)');
+  showHostControl();
+}
+
+// ══════════════════════════════════════════════
+//  HOST CONTROL
+//  Der Host sieht KEINE Songnamen im Voraus –
+//  er stimmt genauso ab wie alle anderen.
+//  Nur die Steuer-Buttons (Start/Stop/Next)
+//  sind ihm exklusiv zugänglich.
+// ══════════════════════════════════════════════
+
+async function showHostControl() {
+  clearPoll();
+  const game = await SS.get(GAME_KEY);
+  S.game = game;
+
+  if (game.phase === 'finale') { showFinale(game); return; }
+
+  const match      = game.bracket[game.currentMatchIdx];
+  const maxRound   = Math.max(...game.bracket.map(m => m.round));
+  const round      = match ? match.round : '?';
+  const roundName  = round === maxRound ? '🏆 FINALE' : `Runde ${round}`;
+  const playerCount = Object.keys(game.players || {}).length;
+  const totalVotes  = (match?.votesA || 0) + (match?.votesB || 0);
+  const alreadyVoted = match?.voters?.includes(S.nickname);
+
+  // ── Steuerung (nur Host-Buttons, keine Songnamen) ──
+  let controlHtml = '';
+  if (game.phase === 'lobby') {
+    controlHtml = `
+      <p class="text-sm text-center" style="margin-bottom:12px">
+        🎭 <strong>${playerCount}</strong> Spieler bereit
+      </p>
+      <button class="btn btn-green" onclick="hostStartVoting()">▶️ Abstimmung starten!</button>`;
+  } else if (game.phase === 'voting') {
+    const pctA = totalVotes ? Math.round(match.votesA / totalVotes * 100) : 50;
+    controlHtml = `
+      <div class="vote-bar-wrap">
+        <div class="vote-bar-labels">
+          <span>Song A: ${match.votesA} ❤️</span>
+          <span>💙 ${match.votesB} :Song B</span>
+        </div>
+        <div class="vote-bar-track">
+          <div class="vote-bar-a" style="width:${pctA}%"></div>
+          <div class="vote-bar-b"></div>
+        </div>
+      </div>
+      <p class="text-sm text-center">${totalVotes} von ${playerCount} Stimmen</p>
+      <button class="btn btn-orange mt" onclick="hostEndVoting()">⏹️ Runde beenden & Ergebnis zeigen</button>
+      <button class="btn btn-ghost mt" onclick="hostRefresh()">🔄 Aktualisieren</button>`;
+  } else if (game.phase === 'result') {
+    const tie = match && match.votesA === match.votesB;
+    controlHtml = tie
+      ? `
+        <p class="text-sm text-center" style="color:var(--orange);margin-bottom:8px">⚖️ Unentschieden! Du entscheidest:</p>
+        <button class="btn btn-pink" onclick="hostRepeatVote()">🔁 Nochmal abstimmen!</button>
+        <button class="btn btn-green mt" onclick="hostNextMatch()">⏭️ Trotzdem weiter</button>`
+      : `<button class="btn btn-green" onclick="hostNextMatch()">⏭️ ${isLastMatch(game) ? '🏆 Finale auswerten!' : 'Nächstes Match!'}</button>`;
+  }
+
+  // ── Voting-Bereich: Host stimmt blind mit (wie alle anderen) ──
+  let votingHtml = '';
+  if (game.phase === 'voting' && match) {
+    if (alreadyVoted) {
+      votingHtml = `
+        <div class="card rainbow">
+          <div class="round-pill">🗳️ ${roundName}</div>
+          <div style="text-align:center;padding:16px 0">
+            <span class="emoji-big">✅</span>
+            <p class="mt"><strong>Du hast abgestimmt!</strong></p>
+            <p class="text-sm mt">Warte bis alle fertig sind, dann beende die Runde 👆</p>
+          </div>
+        </div>`;
+    } else {
+      votingHtml = `
+        <div class="card rainbow">
+          <div class="round-pill">🗳️ ${roundName}</div>
+          <p class="text-sm text-center" style="margin-bottom:12px">Du bist auch Mitspieler – stimm ab! 🎤</p>
+          <button class="btn btn-pink btn-big" onclick="hostVote('a')">
+            <span class="song-artist">${esc(match.a.interpret)}</span>
+            <span class="song-title">${esc(match.a.titel)}</span>
+          </button>
+          <button class="btn btn-blue btn-big mt" onclick="hostVote('b')">
+            <span class="song-artist">${esc(match.b.interpret)}</span>
+            <span class="song-title">${esc(match.b.titel)}</span>
+          </button>
+        </div>`;
+    }
+  } else if (game.phase === 'lobby' && match) {
+    votingHtml = `
+      <div class="card text-center">
+        <span class="waiting-emoji">🎭</span>
+        <h2 style="margin-top:12px">Nächstes Match wartet...</h2>
+        <p class="text-sm mt">Starte die Abstimmung – dann siehst du die Songs!</p>
+      </div>`;
+  }
+
+  render(`
+    <div class="logo"><h1>🎤 Wiener Bagasch</h1></div>
+
+    ${votingHtml}
+
+    <div class="card" style="border-color:var(--yellow)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">🕹️ Host-Steuerung</h2>
+        <span class="badge badge-yellow">HOST</span>
+      </div>
+      ${controlHtml}
+    </div>
+
+    <div class="card">
+      <h2>👥 Spieler (${playerCount})</h2>
+      <div class="players-wrap">
+        ${Object.keys(game.players || {}).map(p => `<span class="player-chip">🎭 ${esc(p)}</span>`).join('')}
+      </div>
+    </div>
+  `);
+
+  // Auto-refresh
+  S.pollInterval = setInterval(async () => {
+    const g = await SS.get(GAME_KEY);
+    if (!g) return;
+    S.game = g;
+    if (g.phase !== S.lastPhase || g.currentMatchIdx !== S.lastMatchId) {
+      S.lastPhase   = g.phase;
+      S.lastMatchId = g.currentMatchIdx;
+      showHostControl();
+    } else {
+      updateVoteBarHost(g);
+    }
+  }, 3000);
+  S.lastPhase   = game.phase;
+  S.lastMatchId = game.currentMatchIdx;
+}
+
+// Host stimmt ab (gleiche Logik wie vote(), aber leitet dann zu showHostControl zurück)
+async function hostVote(side) {
+  let game = await SS.get(GAME_KEY);
+  const match = game.bracket[game.currentMatchIdx];
+  if (!match || game.phase !== 'voting') { toast('Abstimmung ist nicht aktiv! 😤'); return; }
+  if (match.voters.includes(S.nickname)) { toast('Du hast schon abgestimmt! 🙄'); return; }
+  if (side === 'a') match.votesA++;
+  else match.votesB++;
+  match.voters.push(S.nickname);
+  game.bracket[game.currentMatchIdx] = match;
+  await SS.set(GAME_KEY, game);
+  toast(`Stimme abgegeben! ✅ Jetzt kannst du die Runde beenden.`, 'var(--green)');
+  showHostControl();
+}
+
+function updateVoteBarHost(game) {
+  const match = game.bracket[game.currentMatchIdx];
+  if (!match) return;
+  const totalVotes = match.votesA + match.votesB;
+  const pctA = totalVotes ? Math.round(match.votesA / totalVotes * 100) : 50;
+  const barA = document.querySelector('.vote-bar-a');
+  if (barA) barA.style.width = pctA + '%';
+  const labels = document.querySelectorAll('.vote-bar-labels span');
+  const playerCount = Object.keys(game.players || {}).length;
+  if (labels[0]) labels[0].textContent = `Song A: ${match.votesA} ❤️`;
+  if (labels[1]) labels[1].textContent = `💙 ${match.votesB} :Song B`;
+  const scount = document.querySelector('.vote-bar-wrap + p');
+  if (scount) scount.textContent = `${totalVotes} von ${playerCount} Stimmen`;
+}
+
+async function hostRefresh() {
+  showHostControl();
+}
+
+async function hostStartVoting() {
+  let game = await SS.get(GAME_KEY);
+  game.phase = 'voting';
+  await SS.set(GAME_KEY, game);
+  toast('Abstimmung gestartet! 🗳️', 'var(--green)');
+  showHostControl();
+}
+
+async function hostEndVoting() {
+  let game = await SS.get(GAME_KEY);
+  const match = game.bracket[game.currentMatchIdx];
+  if (!match) return;
+
+  // Determine winner
+  if (match.votesA > match.votesB) match.winner = match.a;
+  else if (match.votesB > match.votesA) match.winner = match.b;
+  else match.winner = null; // tie
+
+  match.done = match.winner !== null;
+  game.phase = 'result';
+  game.bracket[game.currentMatchIdx] = match;
+  await SS.set(GAME_KEY, game);
+
+  toast('Runde beendet! Ergebnis anzeigen! 🎆', 'var(--yellow)');
+  if (match.winner) launchConfetti(2000);
+  showHostControl();
+}
+
+async function hostRepeatVote() {
+  let game = await SS.get(GAME_KEY);
+  const match = game.bracket[game.currentMatchIdx];
+  match.votesA = 0;
+  match.votesB = 0;
+  match.voters = [];
+  match.winner = null;
+  match.done = false;
+  game.phase = 'voting';
+  game.bracket[game.currentMatchIdx] = match;
+  await SS.set(GAME_KEY, game);
+  toast('Nochmal! Jetzt stimmt\'s! 🔁', 'var(--orange)');
+  showHostControl();
+}
+
+async function hostNextMatch() {
+  let game = await SS.get(GAME_KEY);
+  const match = game.bracket[game.currentMatchIdx];
+
+  if (!match.winner) {
+    toast('Kein Gewinner? Erst Runde beenden! 😤');
+    return;
+  }
+
+  // Propagate winner to next round
+  advanceWinner(game, match);
+
+  // Find next undone match
+  const nextIdx = findNextMatch(game);
+
+  if (nextIdx === -1) {
+    // Contest over
+    game.phase = 'finale';
+    await SS.set(GAME_KEY, game);
+    launchConfetti(5000);
+    showFinale(game);
+    return;
+  }
+
+  game.currentMatchIdx = nextIdx;
+  game.phase = 'lobby';
+  await SS.set(GAME_KEY, game);
+  toast('Nächstes Match! 🎵', 'var(--blue)');
+  showHostControl();
+}
+
+function advanceWinner(game, doneMatch) {
+  // Find which slot this winner goes to in the next round
+  const { round, matchIndex } = doneMatch;
+  const nextRound = round + 1;
+  const nextMatchIndex = Math.floor(matchIndex / 2);
+  const slot = matchIndex % 2 === 0 ? 'a' : 'b'; // even => A slot, odd => B slot
+
+  const nextMatch = game.bracket.find(m => m.round === nextRound && m.matchIndex === nextMatchIndex);
+  if (nextMatch) {
+    nextMatch[slot] = doneMatch.winner;
+    // If both slots filled and one is bye, auto-advance
+    if (nextMatch.a && nextMatch.b) {
+      if (nextMatch.a.isBye) { nextMatch.winner = nextMatch.b; nextMatch.done = true; nextMatch.auto = true; advanceWinner(game, nextMatch); }
+      if (nextMatch.b.isBye) { nextMatch.winner = nextMatch.a; nextMatch.done = true; nextMatch.auto = true; advanceWinner(game, nextMatch); }
+    }
+  }
+}
+
+function findNextMatch(game) {
+  // Find first match that is not done and both a and b are filled
+  for (let i = 0; i < game.bracket.length; i++) {
+    const m = game.bracket[i];
+    if (!m.done && m.a && m.b && !m.a.isBye && !m.b.isBye) return i;
+  }
+  return -1;
+}
+
+function isLastMatch(game) {
+  const remaining = game.bracket.filter(m => !m.done && m.a && m.b).length;
+  return remaining <= 1;
+}
+
+// ══════════════════════════════════════════════
+//  WAITING SCREEN
+// ══════════════════════════════════════════════
+
+function showWaiting(msg = 'Warte auf den Host...') {
+  render(`
+    <div class="logo"><h1>🎤 Wiener Bagasch</h1></div>
+    <div class="card text-center">
+      <span class="waiting-emoji">🪩</span>
+      <h2 style="margin-top:16px">${msg}</h2>
+      <p class="text-sm mt"><span class="dots">Lädt</span></p>
+    </div>
+    <div class="card text-center">
+      <p class="text-sm">🍺 Nimm dir ein Bier und wart kurz...</p>
+    </div>
+  `);
+}
+
+// ══════════════════════════════════════════════
+//  VOTING SCREEN (Players)
+// ══════════════════════════════════════════════
+
+async function showVoting(game) {
+  const match = game.bracket[game.currentMatchIdx];
+  if (!match) { showWaiting(); return; }
+
+  const alreadyVoted = match.voters.includes(S.nickname);
+  const round = match.round;
+  const maxRound = Math.max(...game.bracket.map(m => m.round));
+  const roundName = round === maxRound ? '🏆 FINALE' : `Runde ${round}`;
+  const totalVotes = match.votesA + match.votesB;
+  const pctA = totalVotes ? Math.round(match.votesA / totalVotes * 100) : 50;
+
+  render(`
+    <div class="logo"><h1>🗳️ Jetzt abstimmen!</h1></div>
+    <div class="round-pill">🎵 ${roundName}</div>
+
+    <div class="card rainbow">
+      <p class="text-sm text-center" style="margin-bottom:12px">Welcher Song verdient es zu gewinnen?</p>
+      <div class="vs-container">
+        <div class="song-card">
+          <div class="interpret">${esc(match.a.interpret)}</div>
+          <div class="title">${esc(match.a.titel)}</div>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="song-card">
+          <div class="interpret">${esc(match.b.interpret)}</div>
+          <div class="title">${esc(match.b.titel)}</div>
+        </div>
+      </div>
+
+      ${alreadyVoted ? `
+        <div style="text-align:center;margin-top:16px">
+          <span class="emoji-big">✅</span>
+          <p class="mt"><strong>Du hast abgestimmt!</strong></p>
+        </div>
+      ` : `
+        <button class="btn btn-pink btn-big mt" onclick="vote('a')">
+          <span class="song-artist">${esc(match.a.interpret)}</span>
+          <span class="song-title">${esc(match.a.titel)}</span>
+        </button>
+        <button class="btn btn-blue btn-big mt" onclick="vote('b')">
+          <span class="song-artist">${esc(match.b.interpret)}</span>
+          <span class="song-title">${esc(match.b.titel)}</span>
+        </button>
+      `}
+
+      ${alreadyVoted ? `
+        <div class="vote-bar-wrap mt">
+          <div class="vote-bar-labels">
+            <span>${match.votesA} ❤️</span>
+            <span>💙 ${match.votesB}</span>
+          </div>
+          <div class="vote-bar-track">
+            <div class="vote-bar-a" style="width:${pctA}%"></div>
+            <div class="vote-bar-b"></div>
+          </div>
+        </div>
+        <p class="text-sm text-center mt">${totalVotes} Stimme${totalVotes===1?'':'n'} bisher</p>
+      ` : ''}
+    </div>
+
+    <div class="card text-center">
+      <p class="text-sm">Hallo <strong>${esc(S.nickname)}</strong> 👋 Warte auf den Host für das Ergebnis!</p>
+    </div>
+  `);
+}
+
+async function vote(side) {
+  let game = await SS.get(GAME_KEY);
+  const match = game.bracket[game.currentMatchIdx];
+
+  if (!match || game.phase !== 'voting') { toast('Abstimmung ist nicht aktiv! 😤'); return; }
+  if (match.voters.includes(S.nickname)) { toast('Du hast schon abgestimmt! 🙄 Einmal reicht!'); return; }
+
+  if (side === 'a') match.votesA++;
+  else match.votesB++;
+  match.voters.push(S.nickname);
+  game.bracket[game.currentMatchIdx] = match;
+  await SS.set(GAME_KEY, game);
+
+  toast(`Du hast für "${side === 'a' ? match.a.titel : match.b.titel}" gestimmt ✅`, 'var(--green)');
+  showVoting(game);
+}
+
+// ══════════════════════════════════════════════
+//  RESULT SCREEN (Players)
+// ══════════════════════════════════════════════
+
+async function showResult(game) {
+  const match = game.bracket[game.currentMatchIdx];
+  if (!match) { showWaiting(); return; }
+
+  const totalVotes = match.votesA + match.votesB;
+  const pctA = totalVotes ? Math.round(match.votesA / totalVotes * 100) : 50;
+  const tie = !match.winner;
+  const winner = match.winner;
+
+  render(`
+    <div class="logo"><h1>🎆 Ergebnis!</h1></div>
+
+    <div class="card" style="border-color:var(--yellow)">
+      <div class="winner-display">
+        ${tie ? `
+          <span class="waiting-emoji">⚖️</span>
+          <h2 style="margin-top:12px;color:var(--orange)">Unentschieden! 🤯</h2>
+          <p class="text-sm mt">Der Host entscheidet, ob nochmal abgestimmt wird!</p>
+        ` : `
+          <span class="winner-trophy">🏆</span>
+          <div class="winner-name">${esc(winner.titel)}</div>
+          <p class="text-sm mt">von ${esc(winner.interpret)}</p>
+          <p style="margin-top:8px">kommt weiter! 🎉</p>
+        `}
+      </div>
+
+      <div class="vote-bar-wrap mt">
+        <div class="vote-bar-labels">
+          <span>${esc(match.a.titel)}</span>
+          <span>${esc(match.b.titel)}</span>
+        </div>
+        <div class="vote-bar-track">
+          <div class="vote-bar-a" style="width:${pctA}%"></div>
+          <div class="vote-bar-b"></div>
+        </div>
+        <div class="vote-bar-labels" style="margin-top:6px">
+          <span>${match.votesA} (${pctA}%)</span>
+          <span>${match.votesB} (${100-pctA}%)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card text-center">
+      <p class="text-sm">🍺 Warte auf den Host für das nächste Match...</p>
+    </div>
+  `);
+
+  if (winner && !tie) launchConfetti(2000);
+}
+
+// ══════════════════════════════════════════════
+//  FINALE SCREEN
+// ══════════════════════════════════════════════
+
+async function showFinale(game) {
+  clearPoll();
+  if (!game) game = await SS.get(GAME_KEY);
+
+  // Find the final match (highest round, first match)
+  const maxRound = Math.max(...game.bracket.map(m => m.round));
+  const finalMatch = game.bracket.find(m => m.round === maxRound);
+  const champion = finalMatch?.winner;
+
+  launchConfetti(6000);
+
+  render(`
+    <div class="logo">
+      <h1>🏆 SIEGER! 🏆</h1>
+    </div>
+
+    <div class="card finale-bg">
+      <div class="winner-display">
+        <span class="winner-trophy">🏆</span>
+        ${champion ? `
+          <div class="winner-name">${esc(champion.titel)}</div>
+          <p style="color:var(--yellow);font-size:1rem;margin-top:8px">von ${esc(champion.interpret)}</p>
+          <p style="margin-top:12px;font-size:1.5rem">ist der Wiener Bagasch<br>Songcontest Champion! 🎤🪩🍺</p>
+        ` : `<p>Kein Sieger ermittelt 🤔</p>`}
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📊 Kompletter Turnierbaum</h2>
+      ${renderFullBracket(game)}
+    </div>
+
+    ${S.isHost ? `
+    <div class="card">
+      <h2>🔁 Neues Spiel</h2>
+      <button class="btn btn-pink" onclick="resetGame()">🗑️ Neues Spiel starten</button>
+    </div>
+    ` : ''}
+  `);
+}
+
+async function resetGame() {
+  if (!confirm('Wirklich alles löschen und neu starten? 🤨')) return;
+  await SS.del(GAME_KEY);
+  S.game = null;
+  S.isHost = false;
+  toast('Spiel zurückgesetzt! 🔄 Viel Spaß beim nächsten Mal!', 'var(--blue)');
+  showStart();
+}
+
+// ══════════════════════════════════════════════
+//  BRACKET RENDERS
+// ══════════════════════════════════════════════
+
+function renderBracketPreview(game) {
+  const rounds = [...new Set(game.bracket.map(m => m.round))].sort((a,b)=>a-b);
+  const maxRound = Math.max(...rounds);
+  return rounds.map(r => {
+    const matches = game.bracket.filter(m => m.round === r);
+    const name = r === maxRound ? '🏆 Finale' : `Runde ${r}`;
+    return `
+      <div class="bracket-round">
+        <h3>${name}</h3>
+        ${matches.filter(m => !m.auto).map(m => `
+          <div class="bracket-match ${m.done ? 'done' : ''}">
+            <div class="match-song ${m.winner?.id === m.a?.id ? 'winner' : ''}">
+              <span>${m.a ? esc(m.a.titel) : '?'}</span>
+              <span class="votes">${m.votesA}</span>
+            </div>
+            <div class="match-song ${m.winner?.id === m.b?.id ? 'winner' : ''}">
+              <span>${m.b ? esc(m.b.titel) : '?'}</span>
+              <span class="votes">${m.votesB}</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderFullBracket(game) {
+  return renderBracketPreview(game); // same structure, always visible
+}
+
+// ══════════════════════════════════════════════
+//  POLLING (Players auto-refresh)
+// ══════════════════════════════════════════════
+
+function startPoll() {
+  clearPoll();
+  S.pollInterval = setInterval(async () => {
+    // Host hat seinen eigenen Refresh-Loop in showHostControl
+    if (S.isHost) return;
+    const game = await SS.get(GAME_KEY);
+    if (!game) return;
+
+    const phaseChanged = game.phase !== S.lastPhase;
+    const matchChanged = game.currentMatchIdx !== S.lastMatchId;
+
+    S.lastPhase    = game.phase;
+    S.lastMatchId  = game.currentMatchIdx;
+    S.game = game;
+
+    if (phaseChanged || matchChanged) {
+      routeByPhase(game);
+    } else if (game.phase === 'voting') {
+      // Update vote bar silently
+      const match = game.bracket[game.currentMatchIdx];
+      if (match) {
+        const totalVotes = match.votesA + match.votesB;
+        const pctA = totalVotes ? Math.round(match.votesA / totalVotes * 100) : 50;
+        const barA = document.querySelector('.vote-bar-a');
+        if (barA) barA.style.width = pctA + '%';
+        const labels = document.querySelectorAll('.vote-bar-labels span');
+        if (labels[0]) labels[0].textContent = match.votesA + ' ❤️';
+        if (labels[1]) labels[1].textContent = '💙 ' + match.votesB;
+        const scount = document.querySelector('.vote-bar-wrap + p');
+        if (scount) scount.textContent = `${totalVotes} Stimme${totalVotes===1?'':'n'} bisher`;
+      }
+    }
+  }, 3000);
+}
+
+function clearPoll() {
+  if (S.pollInterval) { clearInterval(S.pollInterval); S.pollInterval = null; }
+}
+
+// ══════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════
+
+function esc(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function nextPow2(n) {
+  if (n <= 0) return 1;
+  let p = 1;
+  while (p < n) p *= 2;
+  return p;
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+
+async function init() {
+  // Try restoring session
+  const savedNick = await SS.get(NICKNAME_KEY, false);
+  if (savedNick) S.nickname = savedNick;
+
+  showStart();
+}
+
+init();
+</script>
+</body>
+</html>
